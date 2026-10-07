@@ -28,13 +28,30 @@ export default function Layout({ children, email, instagram }) {
       <Footer email={email || settings?.contact_email} instagram={instagram || settings?.instagram_url} />
       
       <a 
-        href="https://wa.me/971501234567?text=Hi%20DC-EPOXY!%20I%20would%20like%20to%20get%20a%20quote%20for%20my%20floor." 
+        href="https://wa.me/971553044852?text=Hi%20DC-EPOXY!%20I%20would%20like%20to%20get%20a%20quote%20for%20my%20floor." 
         target="_blank" 
         rel="noopener noreferrer" 
-        className="floating-cta"
-        style={{ backgroundColor: '#25D366' }}
+        style={{
+          position: 'fixed',
+          bottom: '24px',
+          right: '24px',
+          backgroundColor: '#25D366',
+          color: 'white',
+          width: '60px',
+          height: '60px',
+          borderRadius: '50%',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          boxShadow: '0 8px 24px rgba(37, 211, 102, 0.4)',
+          zIndex: 9999,
+          transition: 'transform 0.3s ease',
+        }}
+        onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
+        onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+        aria-label="Chat with us on WhatsApp"
       >
-        <MessageCircle size={24} />
+        <MessageCircle size={32} />
       </a>
     </div>
   );

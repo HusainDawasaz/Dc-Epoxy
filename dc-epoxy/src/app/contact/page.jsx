@@ -87,7 +87,7 @@ export default function Contact() {
             <div className="contact-links" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '3rem' }}>
               <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                 <Phone color="#b87333" />
-                <a href="tel:+971501234567" style={{ color: 'white', textDecoration: 'none', fontSize: '1.1rem' }}>+971 50 123 4567</a>
+                <a href="tel:+971553044852" style={{ color: 'white', textDecoration: 'none', fontSize: '1.1rem' }}>+971 55 304 4852</a>
               </div>
               <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                 <Mail color="#b87333" />

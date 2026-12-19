@@ -1,0 +1,21 @@
+{
+  "name": "DC-EPOXY — Luxury Epoxy & Resin Flooring UAE",
+  "short_name": "DC-EPOXY",
+  "description": "Precision-applied epoxy and resin flooring systems for garages, villas, showrooms, and industrial spaces across the UAE.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d0d0d",
+  "theme_color": "#93561f",
+  "icons": [
+    {
+      "src": "/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}

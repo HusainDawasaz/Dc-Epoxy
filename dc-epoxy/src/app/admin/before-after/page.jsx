@@ -1,204 +1,208 @@
-"use client";
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../../lib/supabase';
+import { supabase } from '../../../lib/supabase.js';
 import { Plus, Pencil, Trash2, X, Save } from 'lucide-react';
-import ImageUpload from '../components/ImageUpload';
+import ImageUpload from '../components/ImageUpload.jsx';
+import { sanitizeInt } from '../../../lib/sanitize.js';
 
 export default function BeforeAfterAdmin() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [currentItem, setCurrentItem] = useState(null);
+  const [message, setMessage] = useState({ type: '', text: '' });
 
   useEffect(() => {
     fetchItems();
   }, []);
 
   const fetchItems = async () => {
-    const { data, error } = await supabase
-      .from('before_after')
-      .select('*')
-      .order('sort_order', { ascending: true });
-    
-    if (error) {
-      console.error('Error fetching before/after items:', error);
-    } else {
-      setItems(data || []);
-    }
+    const { data, error } = await supabase.from('before_after').select('*').order('sort_order', { ascending: true });
+    if (error) setMessage({ type: 'error', text: error.message });
+    else setItems(data || []);
     setLoading(false);
   };
 
   const handleAddNew = () => {
-    setCurrentItem({ title: '', before_image_url: '', after_image_url: '', sort_order: items.length });
+    setMessage({ type: '', text: '' });
+    setCurrentItem({
+      title: '',
+      location: '',
+      service: '',
+      before_image_url: '',
+      after_image_url: '',
+      before_label: 'Before',
+      after_label: 'After',
+      sort_order: items.length,
+    });
     setIsEditing(true);
   };
 
   const handleEdit = (item) => {
-    setCurrentItem(item);
+    setMessage({ type: '', text: '' });
+    setCurrentItem({
+      id: item.id,
+      title: item.title || '',
+      location: item.location || '',
+      service: item.service || '',
+      before_image_url: item.before_image_url || '',
+      after_image_url: item.after_image_url || '',
+      before_label: item.before_label || 'Before',
+      after_label: item.after_label || 'After',
+      sort_order: item.sort_order ?? 0,
+    });
     setIsEditing(true);
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this item?')) return;
-    
-    const { error } = await supabase
-      .from('before_after')
-      .delete()
-      .eq('id', id);
-      
-    if (error) {
-      console.error('Error deleting item:', error);
-      alert('Failed to delete item.');
-    } else {
-      fetchItems();
-    }
+    const { error } = await supabase.from('before_after').delete().eq('id', id);
+    if (error) setMessage({ type: 'error', text: `Delete failed: ${error.message}` });
+    else fetchItems();
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
+    setMessage({ type: '', text: '' });
     if (!currentItem.before_image_url || !currentItem.after_image_url) {
-      alert('Please provide both before and after images.');
+      setMessage({ type: 'error', text: 'Please upload both a Before image and an After image.' });
       return;
     }
 
-    const { id, ...saveData } = currentItem;
-    
-    if (id) {
-      const { error } = await supabase
-        .from('before_after')
-        .update(saveData)
-        .eq('id', id);
-        
-      if (error) {
-        console.error('Error updating item:', error);
-        alert('Failed to update item.');
-      } else {
-        setIsEditing(false);
-        fetchItems();
-      }
-    } else {
-      const { error } = await supabase
-        .from('before_after')
-        .insert([saveData]);
-        
-      if (error) {
-        console.error('Error adding item:', error);
-        alert('Failed to add item.');
-      } else {
-        setIsEditing(false);
-        fetchItems();
-      }
+    // Explicitly omit id & created_at on update
+    const payload = {
+      title: currentItem.title.trim(),
+      location: (currentItem.location || '').trim(),
+      service: (currentItem.service || '').trim(),
+      before_image_url: currentItem.before_image_url.trim(),
+      after_image_url: currentItem.after_image_url.trim(),
+      before_label: (currentItem.before_label || 'Before').trim(),
+      after_label: (currentItem.after_label || 'After').trim(),
+      sort_order: sanitizeInt(currentItem.sort_order, 0),
+    };
+
+    const res = currentItem.id
+      ? await supabase.from('before_after').update(payload).eq('id', currentItem.id)
+      : await supabase.from('before_after').insert([payload]);
+
+    if (res.error) {
+      setMessage({ type: 'error', text: `Save failed: ${res.error.message}` });
+      return;
     }
+    setMessage({ type: 'success', text: currentItem.id ? 'Item updated!' : 'Item added!' });
+    setIsEditing(false);
+    fetchItems();
   };
 
-  if (loading) {
-    return <div style={{ padding: '2rem' }}>Loading...</div>;
-  }
+  if (loading) return <div className="adm-page-loading">Loading…</div>;
 
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>Before / After Management</h1>
+    <div style={{ maxWidth: '940px' }}>
+      <div className="adm-header">
+        <h1>Before / After Management</h1>
         {!isEditing && (
-          <button 
-            onClick={handleAddNew}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: '#f97316', color: 'white', padding: '0.5rem 1rem', borderRadius: '4px', border: 'none', cursor: 'pointer' }}
-          >
-            <Plus size={16} /> Add New
+          <button type="button" onClick={handleAddNew} className="adm-btn adm-btn--copper">
+            <Plus size={16} aria-hidden="true" /> Add New
           </button>
         )}
       </div>
 
+      {message.text && (
+        <div className={`adm-alert ${message.type === 'success' ? 'adm-alert--success' : 'adm-alert--error'}`} role="alert">
+          {message.text}
+        </div>
+      )}
+
       {isEditing ? (
-        <div style={{ background: 'white', padding: '2rem', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{currentItem.id ? 'Edit Item' : 'Add New Item'}</h2>
-            <button onClick={() => setIsEditing(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+        <div className="adm-card">
+          <div className="adm-header" style={{ marginBottom: '1.25rem' }}>
+            <h2 className="adm-subhead" style={{ margin: 0, border: 'none', padding: 0 }}>
+              {currentItem.id ? 'Edit Item' : 'Add New Item'}
+            </h2>
+            <button type="button" onClick={() => setIsEditing(false)} className="adm-icon-btn" aria-label="Close form">
+              <X size={20} aria-hidden="true" />
+            </button>
           </div>
-          
-          <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Title</label>
-              <input
-                type="text"
-                value={currentItem.title || ''}
-                onChange={(e) => setCurrentItem({...currentItem, title: e.target.value})}
-                style={{ width: '100%', padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }}
-                placeholder="e.g., Garage Floor Transformation"
-                required
-              />
-            </div>
 
-            <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: '250px' }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Before Image</label>
-                <ImageUpload 
-                  url={currentItem.before_image_url} 
-                  onUpload={(url) => setCurrentItem({...currentItem, before_image_url: url})} 
-                />
+          <form onSubmit={handleSave} className="adm-form-stack">
+            <div className="adm-grid-2">
+              <div className="adm-field">
+                <label htmlFor="ba-title">Title *</label>
+                <input id="ba-title" type="text" value={currentItem.title} onChange={(e) => setCurrentItem({ ...currentItem, title: e.target.value })} placeholder="e.g. Garage Floor Transformation" required />
               </div>
-              <div style={{ flex: 1, minWidth: '250px' }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>After Image</label>
-                <ImageUpload 
-                  url={currentItem.after_image_url} 
-                  onUpload={(url) => setCurrentItem({...currentItem, after_image_url: url})} 
-                />
+              <div className="adm-field">
+                <label htmlFor="ba-loc">Location</label>
+                <input id="ba-loc" type="text" value={currentItem.location} onChange={(e) => setCurrentItem({ ...currentItem, location: e.target.value })} placeholder="e.g. Dubai Hills Estate" />
               </div>
             </div>
 
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Sort Order</label>
-              <input
-                type="number"
-                value={currentItem.sort_order || 0}
-                onChange={(e) => setCurrentItem({...currentItem, sort_order: parseInt(e.target.value) || 0})}
-                style={{ width: '100%', padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }}
-              />
+            <div className="adm-grid-2">
+              <div className="adm-field">
+                <span className="adm-label">Before Image *</span>
+                <ImageUpload idPrefix="ba-before-img" url={currentItem.before_image_url} onUpload={(url) => setCurrentItem({ ...currentItem, before_image_url: url })} />
+              </div>
+              <div className="adm-field">
+                <span className="adm-label">After Image *</span>
+                <ImageUpload idPrefix="ba-after-img" url={currentItem.after_image_url} onUpload={(url) => setCurrentItem({ ...currentItem, after_image_url: url })} />
+              </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
-              <button type="button" onClick={() => setIsEditing(false)} style={{ padding: '0.5rem 1rem', background: '#e5e7eb', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-              <button type="submit" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', background: '#f97316', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-                <Save size={16} /> Save
-              </button>
+            <div className="adm-grid-2">
+              <div className="adm-field">
+                <label htmlFor="ba-service">Service Label</label>
+                <input id="ba-service" type="text" value={currentItem.service} onChange={(e) => setCurrentItem({ ...currentItem, service: e.target.value })} placeholder="e.g. Metallic Epoxy" />
+              </div>
+              <div className="adm-field">
+                <label htmlFor="ba-order">Sort Order</label>
+                <input id="ba-order" type="number" value={currentItem.sort_order} onChange={(e) => setCurrentItem({ ...currentItem, sort_order: e.target.value })} />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <button type="button" onClick={() => setIsEditing(false)} className="adm-btn adm-btn--ghost">Cancel</button>
+              <button type="submit" className="adm-btn adm-btn--teal"><Save size={16} aria-hidden="true" /> Save</button>
             </div>
           </form>
         </div>
       ) : (
-        <div style={{ background: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
-          {items.length === 0 ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>No before/after items found. Add one to get started!</div>
-          ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead style={{ background: '#f9fafb', borderBottom: '1px solid #e5e7eb' }}>
+        <div className="adm-card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div className="adm-table-wrap">
+            <table className="adm-table">
+              <thead>
                 <tr>
-                  <th style={{ padding: '1rem', textAlign: 'left', fontWeight: '500', color: '#374151' }}>Title</th>
-                  <th style={{ padding: '1rem', textAlign: 'left', fontWeight: '500', color: '#374151' }}>Before</th>
-                  <th style={{ padding: '1rem', textAlign: 'left', fontWeight: '500', color: '#374151' }}>After</th>
-                  <th style={{ padding: '1rem', textAlign: 'center', fontWeight: '500', color: '#374151' }}>Order</th>
-                  <th style={{ padding: '1rem', textAlign: 'right', fontWeight: '500', color: '#374151' }}>Actions</th>
+                  <th>Title</th>
+                  <th>Before</th>
+                  <th>After</th>
+                  <th>Order</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {items.map(item => (
-                  <tr key={item.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                    <td style={{ padding: '1rem' }}>{item.title}</td>
-                    <td style={{ padding: '1rem' }}>
-                      <img src={item.before_image_url} alt="Before" style={{ width: '60px', height: '40px', objectFit: 'cover', borderRadius: '4px' }} />
-                    </td>
-                    <td style={{ padding: '1rem' }}>
-                      <img src={item.after_image_url} alt="After" style={{ width: '60px', height: '40px', objectFit: 'cover', borderRadius: '4px' }} />
-                    </td>
-                    <td style={{ padding: '1rem', textAlign: 'center' }}>{item.sort_order}</td>
-                    <td style={{ padding: '1rem', textAlign: 'right' }}>
-                      <button onClick={() => handleEdit(item)} style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer', marginRight: '1rem' }}><Pencil size={18} /></button>
-                      <button onClick={() => handleDelete(item.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}><Trash2 size={18} /></button>
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.title}</td>
+                    <td><img src={item.before_image_url} alt={`${item.title} before`} style={{ width: '60px', height: '40px', objectFit: 'cover', borderRadius: '4px' }} /></td>
+                    <td><img src={item.after_image_url} alt={`${item.title} after`} style={{ width: '60px', height: '40px', objectFit: 'cover', borderRadius: '4px' }} /></td>
+                    <td>{item.sort_order}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button type="button" onClick={() => handleEdit(item)} className="adm-icon-btn adm-icon-btn--view" aria-label={`Edit ${item.title}`}>
+                          <Pencil size={18} aria-hidden="true" />
+                        </button>
+                        <button type="button" onClick={() => handleDelete(item.id)} className="adm-icon-btn adm-icon-btn--delete" aria-label={`Delete ${item.title}`}>
+                          <Trash2 size={18} aria-hidden="true" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
+                {items.length === 0 && (
+                  <tr><td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: '#5e5952' }}>No before/after items yet.</td></tr>
+                )}
               </tbody>
             </table>
-          )}
+          </div>
         </div>
       )}
     </div>

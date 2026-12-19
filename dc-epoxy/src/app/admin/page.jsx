@@ -1,14 +1,15 @@
-"use client";
+'use client';
+
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '../../lib/supabase';
+import { supabase } from '../../lib/supabase.js';
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-  const navigate = useRouter();
+  const router = useRouter();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -16,40 +17,54 @@ export default function AdminLogin() {
     setError(null);
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) {
-      setError(signInError.message);
+      setError('Invalid email or password. Please try again.');
       setLoading(false);
     } else {
-      navigate.push('/admin/dashboard');
+      router.push('/admin/dashboard');
     }
   };
 
   return (
-    <div className="auth-page" style={{ backgroundColor: 'var(--charcoal)', color: 'white', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div className="auth-container" style={{ maxWidth: '400px', width: '100%', padding: '2rem', backgroundColor: '#2a2a2a', borderRadius: '8px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
-        <div className="brand-lockup" style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <h2>DC EPOXY</h2>
+    <div className="adm-login">
+      <div className="adm-login__card">
+        <div className="adm-login__head">
+          <h1>DC<span>-</span>EPOXY</h1>
           <p>Admin Login</p>
         </div>
-        {error && <div className="error-message" style={{ color: '#ff4d4f', marginBottom: '1rem', textAlign: 'center', backgroundColor: 'rgba(255, 77, 79, 0.1)', padding: '0.5rem', borderRadius: '4px' }}>{error}</div>}
-        <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <input
-            type="email"
-            placeholder="Email Address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{ padding: '0.75rem', borderRadius: '4px', border: '1px solid #444', backgroundColor: '#333', color: 'white' }}
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            style={{ padding: '0.75rem', borderRadius: '4px', border: '1px solid #444', backgroundColor: '#333', color: 'white' }}
-          />
-          <button type="submit" disabled={loading} style={{ padding: '0.75rem', borderRadius: '4px', border: 'none', backgroundColor: '#f97316', color: 'white', fontWeight: 'bold', cursor: 'pointer', marginTop: '1rem' }}>
-            {loading ? 'Logging in...' : 'Login'}
+
+        {error && (
+          <div className="adm-alert adm-alert--error" role="alert">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleLogin} className="adm-form-stack">
+          <div className="adm-field">
+            <label htmlFor="admin-email" style={{ color: '#e5e5e5' }}>Email Address</label>
+            <input
+              id="admin-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="adm-login__input"
+            />
+          </div>
+          <div className="adm-field">
+            <label htmlFor="admin-password" style={{ color: '#e5e5e5' }}>Password</label>
+            <input
+              id="admin-password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="adm-login__input"
+            />
+          </div>
+          <button type="submit" disabled={loading} className="adm-btn adm-btn--copper" style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem' }}>
+            {loading ? 'Signing in…' : 'Login'}
           </button>
         </form>
       </div>

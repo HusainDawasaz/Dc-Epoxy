@@ -1,10 +1,11 @@
 'use client';
 
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { getMetaPixelId } from '../lib/hashData.js';
-import { syncAttributionFromUrl, trackMetaEvent } from '../lib/metaTracking.js';
+import { getCookieConsent, syncAttributionFromUrl, trackMetaEvent } from '../lib/metaTracking.js';
+import { sanitizePixelId } from '../lib/sanitize.js';
 
 const VIEW_CONTENT_PAGES = {
   '/services': { content_name: 'Epoxy Flooring Services', content_category: 'Services' },
@@ -14,21 +15,23 @@ const VIEW_CONTENT_PAGES = {
   '/contact': { content_name: 'Request Epoxy Quote', content_category: 'Contact' },
 };
 
-function MetaRouteTracker({ pixelId }) {
+function MetaRouteTracker({ pixelId, consentGranted }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const lastTrackedUrlRef = useRef('');
 
   useEffect(() => {
+    if (!pathname || pathname.startsWith('/admin')) return;
+    syncAttributionFromUrl();
+    if (!consentGranted) return;
+
     const query = searchParams?.toString();
     const fullPath = query ? `${pathname}?${query}` : pathname;
     if (!fullPath || lastTrackedUrlRef.current === fullPath) return;
 
     let cancelled = false;
-    syncAttributionFromUrl();
 
     const fireEvents = async () => {
-      // Wait briefly for next/script afterInteractive to initialize window.fbq
       const start = Date.now();
       while (typeof window !== 'undefined' && typeof window.fbq !== 'function' && Date.now() - start < 3000) {
         await new Promise((r) => setTimeout(r, 50));
@@ -57,46 +60,51 @@ function MetaRouteTracker({ pixelId }) {
     return () => {
       cancelled = true;
     };
-  }, [pathname, searchParams, pixelId]);
+  }, [pathname, searchParams, pixelId, consentGranted]);
 
   return null;
 }
 
 export default function MetaPixel() {
-  const pixelId = getMetaPixelId();
-  if (!pixelId) return null;
+  const pathname = usePathname();
+  const [consentGranted, setConsentGranted] = useState(false);
+
+  useEffect(() => {
+    setConsentGranted(getCookieConsent() === 'accepted');
+    const onChange = (e) => {
+      setConsentGranted(e?.detail === 'accepted');
+    };
+    window.addEventListener('dc-consent-change', onChange);
+    return () => window.removeEventListener('dc-consent-change', onChange);
+  }, []);
+
+  const pixelId = sanitizePixelId(getMetaPixelId());
+  if (!pixelId || (pathname && pathname.startsWith('/admin'))) return null;
 
   return (
     <>
-      <Script
-        id="fb-pixel"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.com/en_US/fbevents.js');
-            fbq('init', '${pixelId}');
-          `,
-        }}
-      />
-      <Suspense fallback={null}>
-        <MetaRouteTracker pixelId={pixelId} />
-      </Suspense>
-      <noscript>
-        <img
-          height="1"
-          width="1"
-          style={{ display: 'none' }}
-          src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
-          alt=""
+      {consentGranted && (
+        <Script
+          id="fb-pixel"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              !function(f,b,e,v,n,t,s)
+              {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+              n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+              if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+              n.queue=[];t=b.createElement(e);t.async=!0;
+              t.src=v;s=b.getElementsByTagName(e)[0];
+              s.parentNode.insertBefore(t,s)}(window, document,'script',
+              'https://connect.facebook.com/en_US/fbevents.js');
+              fbq('init', '${pixelId}');
+            `,
+          }}
         />
-      </noscript>
+      )}
+      <Suspense fallback={null}>
+        <MetaRouteTracker pixelId={pixelId} consentGranted={consentGranted} />
+      </Suspense>
     </>
   );
 }

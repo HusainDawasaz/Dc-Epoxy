@@ -1,8 +1,31 @@
 'use client';
 
 import { getMetaPixelId, hashCustomerData } from './hashData.js';
+import { sanitizePixelId } from './sanitize.js';
 
 const UTM_STORAGE_KEY = 'dc_epoxy_utms';
+export const COOKIE_CONSENT_KEY = 'dc_epoxy_cookie_consent';
+
+export function getCookieConsent() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const val = window.localStorage.getItem(COOKIE_CONSENT_KEY);
+    if (val === 'accepted' || val === 'essential') return val;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function setCookieConsent(choice) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(COOKIE_CONSENT_KEY, choice === 'accepted' ? 'accepted' : 'essential');
+    window.dispatchEvent(new CustomEvent('dc-consent-change', { detail: choice }));
+  } catch {
+    // Ignore restricted storage modes
+  }
+}
 
 export function getCookie(name) {
   if (typeof document === 'undefined') return '';
@@ -20,7 +43,8 @@ export function getCookie(name) {
 function setCookie(name, value, days = 90) {
   if (typeof document === 'undefined' || !value) return;
   const maxAge = days * 24 * 60 * 60;
-  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Lax`;
+  const secureFlag = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
 }
 
 /**
@@ -30,26 +54,29 @@ export function syncAttributionFromUrl() {
   if (typeof window === 'undefined') return;
   try {
     const params = new URLSearchParams(window.location.search);
-    const fbclid = params.get('fbclid');
-    if (fbclid) {
-      const existingFbc = getCookie('_fbc');
-      if (!existingFbc || !existingFbc.endsWith(`.${fbclid}`)) {
-        setCookie('_fbc', `fb.1.${Date.now()}.${fbclid}`, 90);
-      }
-    }
-
     const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
     const captured = {};
     for (const key of utmKeys) {
       const val = params.get(key);
-      if (val) captured[key] = val;
+      if (val) captured[key] = val.slice(0, 120);
     }
     if (Object.keys(captured).length > 0) {
       const prev = JSON.parse(sessionStorage.getItem(UTM_STORAGE_KEY) || '{}');
       sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify({ ...prev, ...captured }));
     }
+
+    // Only write marketing click cookie (_fbc) when user has accepted marketing cookies
+    if (getCookieConsent() === 'accepted') {
+      const fbclid = params.get('fbclid');
+      if (fbclid && fbclid.length <= 500 && /^[a-zA-Z0-9_-]+$/.test(fbclid)) {
+        const existingFbc = getCookie('_fbc');
+        if (!existingFbc || !existingFbc.endsWith(`.${fbclid}`)) {
+          setCookie('_fbc', `fb.1.${Date.now()}.${fbclid}`, 90);
+        }
+      }
+    }
   } catch {
-    // Ignore storage/cookie restrictions in private browsing modes
+    // Ignore storage/cookie restrictions
   }
 }
 
@@ -99,6 +126,7 @@ function sendCapiBeacon(payload) {
 
 /**
  * Track a deduplicated Meta event via Browser Pixel + optional Server CAPI beacon.
+ * Respects user marketing consent (never tracks /admin/* routes).
  */
 export async function trackMetaEvent({
   eventName,
@@ -106,12 +134,15 @@ export async function trackMetaEvent({
   userData = null,
   eventId = null,
   sendServerCapi = true,
+  requireConsent = true,
 }) {
   if (typeof window === 'undefined' || !eventName) return null;
+  if (window.location.pathname.startsWith('/admin')) return null;
+  if (requireConsent && getCookieConsent() !== 'accepted') return null;
 
   syncAttributionFromUrl();
   const finalEventId = eventId || createEventId(eventName.toLowerCase());
-  const pixelId = getMetaPixelId();
+  const pixelId = sanitizePixelId(getMetaPixelId());
   const context = getMetaContext();
 
   let hashedUserData = {};
@@ -123,10 +154,9 @@ export async function trackMetaEvent({
     }
   }
 
-  if (typeof window.fbq === 'function') {
+  if (pixelId && typeof window.fbq === 'function') {
     try {
       if (Object.keys(hashedUserData).length > 0) {
-        // Meta Pixel requires Advanced Matching parameters via init(), not track() options
         window.fbq('init', pixelId, hashedUserData);
       }
       window.fbq('track', eventName, customData, { eventID: finalEventId });

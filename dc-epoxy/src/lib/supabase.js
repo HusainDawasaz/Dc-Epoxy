@@ -1,20 +1,26 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@supabase/supabase-js';
 
-let supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://kzwkpecnyezhciumiylwf.supabase.co';
-let supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy';
+// Client-safe Supabase configuration ONLY.
+// Never reference SUPABASE_SERVICE_KEY in any module imported by client components.
+const DEFAULT_SUPABASE_URL = 'https://kzwkpecnyezhciumiylwf.supabase.co';
 
-if (supabaseUrl.includes('supabase.com/dashboard')) {
-  supabaseUrl = 'https://kzwkpecnyezhciumiylwf.supabase.co';
-} else if (!supabaseUrl) {
-  supabaseUrl = 'https://kzwkpecnyezhciumiylwf.supabase.co';
+function resolveSupabaseUrl() {
+  let raw = (process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL).trim();
+  if (!raw || raw.includes('supabase.com/dashboard')) {
+    raw = DEFAULT_SUPABASE_URL;
+  }
+  if (!raw.startsWith('http://') && !raw.startsWith('https://')) {
+    raw = `https://${raw}`;
+  }
+  return raw.replace(/\/+$/, '');
 }
 
-supabaseUrl = supabaseUrl.trim();
-if (!supabaseUrl.startsWith('http')) {
-  supabaseUrl = 'https://' + supabaseUrl;
-}
-if (supabaseUrl.endsWith('/')) {
-  supabaseUrl = supabaseUrl.slice(0, -1);
-}
+const supabaseUrl = resolveSupabaseUrl();
+const supabaseAnonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+
+export const supabase = createClient(
+  supabaseUrl,
+  supabaseAnonKey || 'missing-public-anon-key-configure-env'
+);

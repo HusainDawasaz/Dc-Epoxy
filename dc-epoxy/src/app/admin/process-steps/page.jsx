@@ -1,19 +1,17 @@
-"use client";
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../../lib/supabase';
+import { supabase } from '../../../lib/supabase.js';
 import { Plus, Edit, Trash2, X, Save } from 'lucide-react';
+import { sanitizeInt } from '../../../lib/sanitize.js';
 
 export default function AdminProcessSteps() {
   const [steps, setSteps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [isAdding, setIsAdding] = useState(false);
-  const [formData, setFormData] = useState({
-    step_number: 1,
-    title: '',
-    description: '',
-    sort_order: 0
-  });
+  const [message, setMessage] = useState({ type: '', text: '' });
+  const [formData, setFormData] = useState({ step_number: 1, title: '', description: '', sort_order: 0 });
 
   useEffect(() => {
     fetchSteps();
@@ -21,34 +19,27 @@ export default function AdminProcessSteps() {
 
   const fetchSteps = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('process_steps')
-      .select('*')
-      .order('sort_order', { ascending: true });
-      
-    if (error) console.error("Error fetching process steps:", error);
+    const { data, error } = await supabase.from('process_steps').select('*').order('sort_order', { ascending: true });
+    if (error) setMessage({ type: 'error', text: error.message });
     else setSteps(data || []);
     setLoading(false);
   };
 
   const handleEdit = (step) => {
+    setMessage({ type: '', text: '' });
     setFormData({
-      step_number: step.step_number || 1,
+      step_number: step.step_number ?? 1,
       title: step.title || '',
       description: step.description || '',
-      sort_order: step.sort_order || 0
+      sort_order: step.sort_order ?? 0,
     });
     setEditingId(step.id);
     setIsAdding(false);
   };
 
   const handleAdd = () => {
-    setFormData({
-      step_number: steps.length + 1,
-      title: '',
-      description: '',
-      sort_order: steps.length * 10
-    });
+    setMessage({ type: '', text: '' });
+    setFormData({ step_number: steps.length + 1, title: '', description: '', sort_order: steps.length * 10 });
     setIsAdding(true);
     setEditingId(null);
   };
@@ -60,140 +51,123 @@ export default function AdminProcessSteps() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (isAdding) {
-      const { error } = await supabase.from('process_steps').insert([formData]);
-      if (error) console.error("Error inserting:", error);
-    } else {
-      const { error } = await supabase.from('process_steps').update(formData).eq('id', editingId);
-      if (error) console.error("Error updating:", error);
+    setMessage({ type: '', text: '' });
+    const payload = {
+      step_number: sanitizeInt(formData.step_number, 1, 1, 99),
+      title: formData.title.trim(),
+      description: formData.description.trim(),
+      sort_order: sanitizeInt(formData.sort_order, 0),
+    };
+    const res = isAdding
+      ? await supabase.from('process_steps').insert([payload])
+      : await supabase.from('process_steps').update(payload).eq('id', editingId);
+
+    if (res.error) {
+      setMessage({ type: 'error', text: `Save failed: ${res.error.message}` });
+      return;
     }
+    setMessage({ type: 'success', text: isAdding ? 'Step added!' : 'Step updated!' });
     handleCancel();
     fetchSteps();
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to delete this process step?")) {
-      const { error } = await supabase.from('process_steps').delete().eq('id', id);
-      if (error) console.error("Error deleting:", error);
-      else fetchSteps();
-    }
+    if (!window.confirm('Are you sure you want to delete this process step?')) return;
+    const { error } = await supabase.from('process_steps').delete().eq('id', id);
+    if (error) setMessage({ type: 'error', text: `Delete failed: ${error.message}` });
+    else fetchSteps();
   };
 
-  if (loading) return <div>Loading process steps...</div>;
+  if (loading) return <div className="adm-page-loading">Loading process steps…</div>;
 
   return (
-    <div className="admin-process-steps">
-      <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <h1 style={{ margin: 0, color: '#333' }}>Process Steps</h1>
+    <div>
+      <div className="adm-header">
+        <h1>Process Steps</h1>
         {!isAdding && !editingId && (
-          <button onClick={handleAdd} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', backgroundColor: '#f97316', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-            <Plus size={16} /> Add Step
+          <button type="button" onClick={handleAdd} className="adm-btn adm-btn--copper">
+            <Plus size={16} aria-hidden="true" /> Add Step
           </button>
         )}
       </div>
 
+      {message.text && (
+        <div className={`adm-alert ${message.type === 'success' ? 'adm-alert--success' : 'adm-alert--error'}`} role="alert">
+          {message.text}
+        </div>
+      )}
+
       {(isAdding || editingId) && (
-        <form onSubmit={handleSave} style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '2rem' }}>
-          <h3 style={{ marginTop: 0 }}>{isAdding ? 'Add New Step' : 'Edit Step'}</h3>
-          <div style={{ display: 'grid', gap: '1rem' }}>
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <div style={{ flex: '0 0 100px' }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem' }}>Step #</label>
-                <input type="number" name="step_number" value={formData.step_number} onChange={handleChange} required style={inputStyle} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem' }}>Title</label>
-                <input type="text" name="title" value={formData.title} onChange={handleChange} required style={inputStyle} />
-              </div>
+        <form onSubmit={handleSave} className="adm-card adm-form-stack" style={{ marginBottom: '2rem' }}>
+          <h2 className="adm-subhead">{isAdding ? 'Add New Step' : 'Edit Step'}</h2>
+          <div className="adm-grid-2">
+            <div className="adm-field">
+              <label htmlFor="proc-num">Step Number *</label>
+              <input id="proc-num" type="number" name="step_number" value={formData.step_number} onChange={handleChange} required />
             </div>
-            
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem' }}>Description</label>
-              <textarea name="description" value={formData.description} onChange={handleChange} rows={3} required style={inputStyle} />
+            <div className="adm-field">
+              <label htmlFor="proc-order">Sort Order</label>
+              <input id="proc-order" type="number" name="sort_order" value={formData.sort_order} onChange={handleChange} />
             </div>
-            
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <label>Sort Order:</label>
-              <input type="number" name="sort_order" value={formData.sort_order} onChange={handleChange} style={{...inputStyle, width: '100px'}} />
-            </div>
-            
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-              <button type="submit" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', backgroundColor: '#10b981', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-                <Save size={16} /> Save
-              </button>
-              <button type="button" onClick={handleCancel} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', backgroundColor: '#e5e7eb', color: '#374151', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-                <X size={16} /> Cancel
-              </button>
-            </div>
+          </div>
+          <div className="adm-field">
+            <label htmlFor="proc-title">Title *</label>
+            <input id="proc-title" type="text" name="title" value={formData.title} onChange={handleChange} required />
+          </div>
+          <div className="adm-field">
+            <label htmlFor="proc-desc">Description *</label>
+            <textarea id="proc-desc" name="description" value={formData.description} onChange={handleChange} rows={3} required />
+          </div>
+          <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <button type="submit" className="adm-btn adm-btn--teal"><Save size={16} aria-hidden="true" /> Save</button>
+            <button type="button" onClick={handleCancel} className="adm-btn adm-btn--ghost"><X size={16} aria-hidden="true" /> Cancel</button>
           </div>
         </form>
       )}
 
-      <div style={{ backgroundColor: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-          <thead style={{ backgroundColor: '#f9fafb', borderBottom: '1px solid #e5e7eb' }}>
-            <tr>
-              <th style={thStyle}>Order</th>
-              <th style={thStyle}>Step #</th>
-              <th style={thStyle}>Title</th>
-              <th style={thStyle}>Description</th>
-              <th style={thStyle}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {steps.map(step => (
-              <tr key={step.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                <td style={tdStyle}>{step.sort_order}</td>
-                <td style={tdStyle}>{step.step_number}</td>
-                <td style={tdStyle}>{step.title}</td>
-                <td style={tdStyle}><div style={{ maxWidth: '300px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{step.description}</div></td>
-                <td style={tdStyle}>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button onClick={() => handleEdit(step)} style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer', padding: '0.25rem' }}>
-                      <Edit size={18} />
-                    </button>
-                    <button onClick={() => handleDelete(step.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.25rem' }}>
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {steps.length === 0 && (
+      <div className="adm-card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead>
               <tr>
-                <td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: '#6b7280' }}>No process steps found.</td>
+                <th>Order</th>
+                <th>Step #</th>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Actions</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {steps.map((step) => (
+                <tr key={step.id}>
+                  <td>{step.sort_order}</td>
+                  <td>{step.step_number}</td>
+                  <td>{step.title}</td>
+                  <td><div style={{ maxWidth: '280px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{step.description}</div></td>
+                  <td>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button type="button" onClick={() => handleEdit(step)} className="adm-icon-btn adm-icon-btn--view" aria-label={`Edit ${step.title}`}>
+                        <Edit size={18} aria-hidden="true" />
+                      </button>
+                      <button type="button" onClick={() => handleDelete(step.id)} className="adm-icon-btn adm-icon-btn--delete" aria-label={`Delete ${step.title}`}>
+                        <Trash2 size={18} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {steps.length === 0 && (
+                <tr><td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: '#5e5952' }}>No process steps found.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
 }
-
-const inputStyle = {
-  padding: '0.75rem',
-  border: '1px solid #d1d5db',
-  borderRadius: '4px',
-  fontFamily: 'inherit',
-  width: '100%',
-  boxSizing: 'border-box'
-};
-
-const thStyle = {
-  padding: '0.75rem 1rem',
-  fontWeight: '600',
-  color: '#374151',
-  fontSize: '0.875rem'
-};
-
-const tdStyle = {
-  padding: '0.75rem 1rem',
-  color: '#4b5563',
-  fontSize: '0.875rem'
-};

@@ -1,19 +1,17 @@
-"use client";
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../../lib/supabase';
+import { supabase } from '../../../lib/supabase.js';
 import { Plus, Edit, Trash2, X, Save } from 'lucide-react';
+import { sanitizeInt } from '../../../lib/sanitize.js';
 
 export default function AdminTestimonials() {
   const [testimonials, setTestimonials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [isAdding, setIsAdding] = useState(false);
-  const [formData, setFormData] = useState({
-    quote: '',
-    author_name: '',
-    author_location: '',
-    sort_order: 0
-  });
+  const [message, setMessage] = useState({ type: '', text: '' });
+  const [formData, setFormData] = useState({ quote: '', author_name: '', author_location: '', sort_order: 0 });
 
   useEffect(() => {
     fetchTestimonials();
@@ -21,34 +19,27 @@ export default function AdminTestimonials() {
 
   const fetchTestimonials = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('testimonials')
-      .select('*')
-      .order('sort_order', { ascending: true });
-      
-    if (error) console.error("Error fetching testimonials:", error);
+    const { data, error } = await supabase.from('testimonials').select('*').order('sort_order', { ascending: true });
+    if (error) setMessage({ type: 'error', text: error.message });
     else setTestimonials(data || []);
     setLoading(false);
   };
 
-  const handleEdit = (testimonial) => {
+  const handleEdit = (t) => {
+    setMessage({ type: '', text: '' });
     setFormData({
-      quote: testimonial.quote || '',
-      author_name: testimonial.author_name || '',
-      author_location: testimonial.author_location || '',
-      sort_order: testimonial.sort_order || 0
+      quote: t.quote || '',
+      author_name: t.author_name || '',
+      author_location: t.author_location || '',
+      sort_order: t.sort_order ?? 0,
     });
-    setEditingId(testimonial.id);
+    setEditingId(t.id);
     setIsAdding(false);
   };
 
   const handleAdd = () => {
-    setFormData({
-      quote: '',
-      author_name: '',
-      author_location: '',
-      sort_order: testimonials.length * 10
-    });
+    setMessage({ type: '', text: '' });
+    setFormData({ quote: '', author_name: '', author_location: '', sort_order: testimonials.length * 10 });
     setIsAdding(true);
     setEditingId(null);
   };
@@ -60,130 +51,123 @@ export default function AdminTestimonials() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (isAdding) {
-      const { error } = await supabase.from('testimonials').insert([formData]);
-      if (error) console.error("Error inserting:", error);
-    } else {
-      const { error } = await supabase.from('testimonials').update(formData).eq('id', editingId);
-      if (error) console.error("Error updating:", error);
+    setMessage({ type: '', text: '' });
+    const payload = {
+      quote: formData.quote.trim(),
+      author_name: formData.author_name.trim(),
+      author_location: formData.author_location.trim(),
+      sort_order: sanitizeInt(formData.sort_order, 0),
+    };
+    const res = isAdding
+      ? await supabase.from('testimonials').insert([payload])
+      : await supabase.from('testimonials').update(payload).eq('id', editingId);
+
+    if (res.error) {
+      setMessage({ type: 'error', text: `Save failed: ${res.error.message}` });
+      return;
     }
+    setMessage({ type: 'success', text: isAdding ? 'Testimonial added!' : 'Testimonial updated!' });
     handleCancel();
     fetchTestimonials();
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to delete this testimonial?")) {
-      const { error } = await supabase.from('testimonials').delete().eq('id', id);
-      if (error) console.error("Error deleting:", error);
-      else fetchTestimonials();
-    }
+    if (!window.confirm('Are you sure you want to delete this testimonial?')) return;
+    const { error } = await supabase.from('testimonials').delete().eq('id', id);
+    if (error) setMessage({ type: 'error', text: `Delete failed: ${error.message}` });
+    else fetchTestimonials();
   };
 
-  if (loading) return <div>Loading testimonials...</div>;
+  if (loading) return <div className="adm-page-loading">Loading testimonials…</div>;
 
   return (
-    <div className="admin-testimonials">
-      <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <h1 style={{ margin: 0, color: '#333' }}>Testimonials</h1>
+    <div>
+      <div className="adm-header">
+        <h1>Testimonials</h1>
         {!isAdding && !editingId && (
-          <button onClick={handleAdd} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', backgroundColor: '#f97316', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-            <Plus size={16} /> Add Testimonial
+          <button type="button" onClick={handleAdd} className="adm-btn adm-btn--copper">
+            <Plus size={16} aria-hidden="true" /> Add Testimonial
           </button>
         )}
       </div>
 
+      {message.text && (
+        <div className={`adm-alert ${message.type === 'success' ? 'adm-alert--success' : 'adm-alert--error'}`} role="alert">
+          {message.text}
+        </div>
+      )}
+
       {(isAdding || editingId) && (
-        <form onSubmit={handleSave} style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '2rem' }}>
-          <h3 style={{ marginTop: 0 }}>{isAdding ? 'Add New Testimonial' : 'Edit Testimonial'}</h3>
-          <div style={{ display: 'grid', gap: '1rem' }}>
-            <textarea name="quote" value={formData.quote} onChange={handleChange} placeholder="Quote" rows={4} required style={inputStyle} />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-              <input type="text" name="author_name" value={formData.author_name} onChange={handleChange} placeholder="Author Name" required style={inputStyle} />
-              <input type="text" name="author_location" value={formData.author_location} onChange={handleChange} placeholder="Author Location" style={inputStyle} />
+        <form onSubmit={handleSave} className="adm-card adm-form-stack" style={{ marginBottom: '2rem' }}>
+          <h2 className="adm-subhead">{isAdding ? 'Add New Testimonial' : 'Edit Testimonial'}</h2>
+          <div className="adm-field">
+            <label htmlFor="test-quote">Quote *</label>
+            <textarea id="test-quote" name="quote" value={formData.quote} onChange={handleChange} rows={4} required />
+          </div>
+          <div className="adm-grid-2">
+            <div className="adm-field">
+              <label htmlFor="test-author">Author Name *</label>
+              <input id="test-author" type="text" name="author_name" value={formData.author_name} onChange={handleChange} required />
             </div>
-            
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <label>Sort Order:</label>
-              <input type="number" name="sort_order" value={formData.sort_order} onChange={handleChange} style={{...inputStyle, width: '100px'}} />
+            <div className="adm-field">
+              <label htmlFor="test-loc">Location / Role</label>
+              <input id="test-loc" type="text" name="author_location" value={formData.author_location} onChange={handleChange} />
             </div>
-            
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-              <button type="submit" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', backgroundColor: '#10b981', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-                <Save size={16} /> Save
-              </button>
-              <button type="button" onClick={handleCancel} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', backgroundColor: '#e5e7eb', color: '#374151', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-                <X size={16} /> Cancel
-              </button>
-            </div>
+          </div>
+          <div className="adm-field" style={{ maxWidth: '140px' }}>
+            <label htmlFor="test-order">Sort Order</label>
+            <input id="test-order" type="number" name="sort_order" value={formData.sort_order} onChange={handleChange} />
+          </div>
+          <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <button type="submit" className="adm-btn adm-btn--teal"><Save size={16} aria-hidden="true" /> Save</button>
+            <button type="button" onClick={handleCancel} className="adm-btn adm-btn--ghost"><X size={16} aria-hidden="true" /> Cancel</button>
           </div>
         </form>
       )}
 
-      <div style={{ backgroundColor: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-          <thead style={{ backgroundColor: '#f9fafb', borderBottom: '1px solid #e5e7eb' }}>
-            <tr>
-              <th style={thStyle}>Order</th>
-              <th style={thStyle}>Author</th>
-              <th style={thStyle}>Location</th>
-              <th style={thStyle}>Quote</th>
-              <th style={thStyle}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {testimonials.map(testimonial => (
-              <tr key={testimonial.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                <td style={tdStyle}>{testimonial.sort_order}</td>
-                <td style={tdStyle}>{testimonial.author_name}</td>
-                <td style={tdStyle}>{testimonial.author_location}</td>
-                <td style={tdStyle}><div style={{ maxWidth: '300px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{testimonial.quote}</div></td>
-                <td style={tdStyle}>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button onClick={() => handleEdit(testimonial)} style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer', padding: '0.25rem' }}>
-                      <Edit size={18} />
-                    </button>
-                    <button onClick={() => handleDelete(testimonial.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.25rem' }}>
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {testimonials.length === 0 && (
+      <div className="adm-card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead>
               <tr>
-                <td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: '#6b7280' }}>No testimonials found.</td>
+                <th>Order</th>
+                <th>Author</th>
+                <th>Location</th>
+                <th>Quote</th>
+                <th>Actions</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {testimonials.map((t) => (
+                <tr key={t.id}>
+                  <td>{t.sort_order}</td>
+                  <td>{t.author_name}</td>
+                  <td>{t.author_location}</td>
+                  <td><div style={{ maxWidth: '280px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.quote}</div></td>
+                  <td>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button type="button" onClick={() => handleEdit(t)} className="adm-icon-btn adm-icon-btn--view" aria-label={`Edit testimonial from ${t.author_name}`}>
+                        <Edit size={18} aria-hidden="true" />
+                      </button>
+                      <button type="button" onClick={() => handleDelete(t.id)} className="adm-icon-btn adm-icon-btn--delete" aria-label={`Delete testimonial from ${t.author_name}`}>
+                        <Trash2 size={18} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {testimonials.length === 0 && (
+                <tr><td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: '#5e5952' }}>No testimonials found.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
 }
-
-const inputStyle = {
-  padding: '0.75rem',
-  border: '1px solid #d1d5db',
-  borderRadius: '4px',
-  fontFamily: 'inherit',
-  width: '100%',
-  boxSizing: 'border-box'
-};
-
-const thStyle = {
-  padding: '0.75rem 1rem',
-  fontWeight: '600',
-  color: '#374151',
-  fontSize: '0.875rem'
-};
-
-const tdStyle = {
-  padding: '0.75rem 1rem',
-  color: '#4b5563',
-  fontSize: '0.875rem'
-};

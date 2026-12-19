@@ -4,6 +4,7 @@ import Header from './Header';
 import Footer from './Footer';
 import { Instagram, MessageCircle } from 'lucide-react';
 import { useContent } from '../hooks/useContent';
+import { trackMetaEvent } from '../lib/metaTracking.js';
 
 export default function Layout({ children, email, instagram }) {
   const { settings } = useContent();
@@ -31,6 +32,7 @@ export default function Layout({ children, email, instagram }) {
         href="https://wa.me/971553044852?text=Hi%20DC-EPOXY!%20I%20would%20like%20to%20get%20a%20quote%20for%20my%20floor." 
         target="_blank" 
         rel="noopener noreferrer" 
+        onClick={() => trackMetaEvent({ eventName: 'Contact', customData: { content_name: 'WhatsApp Floating CTA', content_category: 'WhatsApp', method: 'WhatsApp' } })}
         style={{
           position: 'fixed',
           bottom: '24px',

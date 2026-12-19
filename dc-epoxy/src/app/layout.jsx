@@ -15,7 +15,7 @@ export default function RootLayout({ children }) {
     "image": "https://www.dc-epoxy.com/images/dc-epoxy-hero.jpg",
     "@id": "https://www.dc-epoxy.com",
     "url": "https://www.dc-epoxy.com",
-    "telephone": "+971501234567",
+    "telephone": "+971553044852",
     "email": "info@dc-epoxy.com",
     "priceRange": "AED",
     "address": {

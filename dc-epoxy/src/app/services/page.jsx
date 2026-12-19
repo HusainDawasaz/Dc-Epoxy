@@ -1,51 +1,24 @@
-"use client";
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
-import { useContent } from '../../hooks/useContent';
-import Layout from '../../components/Layout';
+import ServicesClient from './ServicesClient.jsx';
+import { getSiteContent } from '../../lib/contentServer.js';
 
-export default function Services() {
-  const { services } = useContent();
+export const revalidate = 60;
 
-  const displayServices = services && services.length > 0 ? services : [
-    { id: 1, title: 'Garage Epoxy', description: 'Durable, stain-resistant coatings for residential garages.', image_url: '/images/services/garage.jpg' },
-    { id: 2, title: 'Metallic Epoxy', description: 'High-end, striking floors with a reflective metallic finish.', image_url: '/images/services/metallic.jpg' },
-    { id: 3, title: 'Flake Flooring', description: 'Textured, slip-resistant flooring perfect for high-traffic areas.', image_url: '/images/services/flake.jpg' },
-    { id: 4, title: 'Commercial Coating', description: 'Hard-wearing epoxy for retail and commercial spaces.', image_url: '/images/services/commercial.jpg' },
-    { id: 5, title: 'Industrial Flooring', description: 'Heavy-duty coatings for warehouses and factories.', image_url: '/images/services/industrial.jpg' },
-    { id: 6, title: 'Healthcare Flooring', description: 'Seamless, hygienic floors for clinics and hospitals.', image_url: '/images/services/healthcare.jpg' }
-  ];
+export const metadata = {
+  title: 'Epoxy Flooring Systems & Services',
+  description:
+    'Garage epoxy, metallic epoxy, flake flooring, commercial coatings, industrial warehouse resin, and healthcare hygienic floors installed across Dubai & the UAE.',
+  alternates: { canonical: '/services' },
+  openGraph: {
+    title: 'Epoxy Flooring Systems & Services | DC-EPOXY',
+    description:
+      'Explore residential, commercial, and heavy-duty industrial epoxy systems across Dubai and all 7 Emirates.',
+    url: 'https://www.dc-epoxy.com/services',
+    images: ['/images/og-image.jpg'],
+  },
+};
 
-  return (
-    <Layout darkHeader={true}>
-      <div className="inner-page">
-        <section className="inner-hero">
-          <div className="container">
-            <h1>Epoxy Flooring Systems</h1>
-            <p>We offer a range of premium resin and epoxy systems tailored for different environments, from residential garages to heavy-duty industrial warehouses.</p>
-          </div>
-        </section>
-
-        <section className="service-directory" style={{ padding: '6rem 2rem', backgroundColor: '#f7f5f1' }}>
-          <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '4rem' }}>
-            {displayServices.map((service, index) => (
-              <div key={service.id || index} className="directory-row">
-                <div className="directory-number">
-                  {String(index + 1).padStart(2, '0')}
-                </div>
-                <div>
-                  <img src={service.image_url} alt={service.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <h2>{service.title}</h2>
-                  <p>{service.description}</p>
-                </div>
-                <ArrowRight size={32} color="#b87333" />
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-    </Layout>
-  );
+export default async function ServicesPage() {
+  const { services, settings } = await getSiteContent();
+  return <ServicesClient services={services} settings={settings} />;
 }

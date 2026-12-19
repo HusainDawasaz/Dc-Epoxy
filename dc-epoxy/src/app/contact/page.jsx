@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Mail, Phone, Instagram, CheckCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import Layout from '../../components/Layout';
+import { createEventId, getMetaContext, trackMetaEvent } from '../../lib/metaTracking.js';
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -29,11 +30,19 @@ export default function Contact() {
     e.preventDefault();
     if (!formData.name || !formData.email) return;
     setStatus('loading');
+    const eventId = createEventId('lead');
+    const metaContext = getMetaContext();
     try {
       const res = await fetch('/api/enquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          ...formData,
+          meta: {
+            eventId,
+            ...metaContext,
+          },
+        }),
       });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
@@ -41,32 +50,30 @@ export default function Contact() {
       }
       setStatus('success');
 
-      // ── Meta Pixel Advanced Matching ──────────────────────────────
-      if (typeof window !== 'undefined' && window.fbq) {
-        try {
-          const { hashCustomerData } = await import('../../lib/hashData');
-          const nameParts = formData.name.trim().split(' ');
-          const firstName = nameParts[0] || '';
-          const lastName = nameParts.slice(1).join(' ') || '';
-          const hashedData = await hashCustomerData({
-            email: formData.email,
-            phone: formData.phone,
-            firstName,
-            lastName,
-          });
-          window.fbq('track', 'Lead', {
-            content_name: formData.service_type,
-            content_category: 'Epoxy Flooring',
-            currency: 'AED',
-          }, {
-            eventID: `lead_${Date.now()}`,
-            ...hashedData,
-          });
-        } catch (fbqErr) {
-          console.warn('Advanced Matching error (non-critical):', fbqErr);
-        }
-      }
-      // ─────────────────────────────────────────────────────────────
+      // ── Meta Pixel Lead + Advanced Matching (deduplicated with CAPI via eventId) ──
+      const nameParts = formData.name.trim().split(/\s+/);
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || '';
+      await trackMetaEvent({
+        eventName: 'Lead',
+        eventId,
+        customData: {
+          content_name: formData.service_type,
+          content_category: 'Epoxy Flooring',
+          currency: 'AED',
+        },
+        userData: {
+          email: formData.email,
+          phone: formData.phone,
+          firstName,
+          lastName,
+          city: formData.location,
+          country: 'ae',
+        },
+        // Server CAPI Lead event already fired inside /api/enquiry with exact same eventId
+        sendServerCapi: false,
+      });
+      // ──────────────────────────────────────────────────────────────────────────────
 
       setFormData({ name: '', email: '', phone: '', location: '', area: '', service_type: 'Garage Epoxy', message: '', consent: false });
     } catch (err) {
@@ -87,11 +94,19 @@ export default function Contact() {
             <div className="contact-links" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '3rem' }}>
               <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                 <Phone color="#b87333" />
-                <a href="tel:+971553044852" style={{ color: 'white', textDecoration: 'none', fontSize: '1.1rem' }}>+971 55 304 4852</a>
+                <a
+                  href="tel:+971553044852"
+                  onClick={() => trackMetaEvent({ eventName: 'Contact', customData: { content_name: 'Contact Page Phone', method: 'Phone' } })}
+                  style={{ color: 'white', textDecoration: 'none', fontSize: '1.1rem' }}
+                >+971 55 304 4852</a>
               </div>
               <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                 <Mail color="#b87333" />
-                <a href="mailto:info@dc-epoxy.com" style={{ color: 'white', textDecoration: 'none', fontSize: '1.1rem' }}>info@dc-epoxy.com</a>
+                <a
+                  href="mailto:info@dc-epoxy.com"
+                  onClick={() => trackMetaEvent({ eventName: 'Contact', customData: { content_name: 'Contact Page Email', method: 'Email' } })}
+                  style={{ color: 'white', textDecoration: 'none', fontSize: '1.1rem' }}
+                >info@dc-epoxy.com</a>
               </div>
               <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                 <Instagram color="#b87333" />

@@ -1,62 +1,71 @@
-"use client";
-import React, { useState, useRef } from 'react';
-import { supabase } from '../../../lib/supabase';
-import { Upload, X, Video, Loader } from 'lucide-react';
+'use client';
 
-export default function VideoUpload({ currentUrl, onUpload, label = 'Upload Video' }) {
+import React, { useState, useRef, useEffect } from 'react';
+import { supabase } from '../../../lib/supabase.js';
+import { Upload, X, Video, Loader2 } from 'lucide-react';
+
+const ALLOWED_VIDEO_TYPES = new Map([
+  ['video/mp4', 'mp4'],
+  ['video/webm', 'webm'],
+  ['video/quicktime', 'mov'],
+]);
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+
+export default function VideoUpload({ currentUrl, onUpload, label = 'Upload Hero Video', idPrefix = 'vid-upload' }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const [progress, setProgress] = useState(0);
   const [preview, setPreview] = useState(currentUrl || null);
   const inputRef = useRef(null);
 
+  useEffect(() => {
+    setPreview(currentUrl || null);
+  }, [currentUrl]);
+
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
-    if (!file.type.startsWith('video/')) {
-      setError('Please select a video file (mp4, webm, mov)');
+    const ext = ALLOWED_VIDEO_TYPES.get(file.type);
+    if (!ext) {
+      setError('Please select an MP4, WebM, or MOV video file.');
       return;
     }
 
-    // Warn if file is large
-    const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
-    if (file.size > 100 * 1024 * 1024) {
-      setError(`File is ${sizeMB}MB — too large. Please use a video under 100MB.`);
+    if (file.size > MAX_VIDEO_BYTES) {
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+      setError(`File is ${sizeMB} MB — please upload a video under 100 MB.`);
       return;
     }
 
     setError(null);
     setUploading(true);
-    setProgress(10);
+    setProgress(25);
 
     try {
-      const ext = file.name.split('.').pop();
-      const fileName = `hero-video-${Date.now()}.${ext}`;
-      const filePath = `videos/${fileName}`;
-
-      setProgress(30);
+      const uniqueId =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const filePath = `videos/hero-video-${uniqueId}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from('images')
-        .upload(filePath, file, { upsert: true, contentType: file.type });
+        .upload(filePath, file, { upsert: false, contentType: file.type });
 
       if (uploadError) throw uploadError;
 
-      setProgress(80);
-
+      setProgress(90);
       const { data } = supabase.storage.from('images').getPublicUrl(filePath);
-      const publicUrl = data.publicUrl;
-
+      setPreview(data.publicUrl);
+      onUpload(data.publicUrl);
       setProgress(100);
-      setPreview(publicUrl);
-      onUpload(publicUrl);
     } catch (err) {
-      setError(err.message || 'Upload failed. Check Supabase storage policies.');
+      setError(err?.message || 'Upload failed. Check Supabase storage policies.');
     } finally {
       setUploading(false);
       setProgress(0);
+      if (inputRef.current) inputRef.current.value = '';
     }
   };
 
@@ -68,88 +77,81 @@ export default function VideoUpload({ currentUrl, onUpload, label = 'Upload Vide
 
   return (
     <div style={{ width: '100%' }}>
-      {/* Current video preview */}
       {preview && (
-        <div style={{ position: 'relative', marginBottom: '12px', background: '#1a1a1a', borderRadius: '4px', overflow: 'hidden' }}>
+        <div style={{ position: 'relative', marginBottom: '12px', background: '#171716', borderRadius: '4px', overflow: 'hidden' }}>
           <video
             src={preview}
             controls
             muted
+            preload="metadata"
             style={{ width: '100%', maxHeight: '180px', display: 'block', objectFit: 'cover' }}
           />
           <button
+            type="button"
             onClick={handleRemove}
+            aria-label="Remove hero video"
             title="Remove video"
             style={{
-              position: 'absolute', top: '8px', right: '8px',
-              background: 'rgba(0,0,0,0.7)', border: 'none', borderRadius: '50%',
-              width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer', color: 'white',
+              position: 'absolute',
+              top: '8px',
+              right: '8px',
+              background: 'rgba(0,0,0,0.78)',
+              border: 'none',
+              borderRadius: '50%',
+              width: '30px',
+              height: '30px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              color: 'white',
             }}
           >
-            <X size={14} />
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {/* Upload area */}
-      <div
-        onClick={() => !uploading && inputRef.current?.click()}
-        style={{
-          border: '2px dashed #333',
-          borderRadius: '4px',
-          padding: '1.5rem',
-          textAlign: 'center',
-          cursor: uploading ? 'not-allowed' : 'pointer',
-          background: uploading ? '#111' : '#0f0f0f',
-          transition: 'border-color 0.2s, background 0.2s',
-        }}
-        onMouseEnter={e => { if (!uploading) e.currentTarget.style.borderColor = '#b87333'; }}
-        onMouseLeave={e => { e.currentTarget.style.borderColor = '#333'; }}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          accept="video/mp4,video/webm,video/mov,video/quicktime,video/*"
-          onChange={handleFileChange}
-          style={{ display: 'none' }}
-          disabled={uploading}
-        />
+      <input
+        ref={inputRef}
+        id={idPrefix}
+        type="file"
+        accept="video/mp4,video/webm,video/quicktime"
+        onChange={handleFileChange}
+        className="sr-only"
+        disabled={uploading}
+      />
 
+      <button
+        type="button"
+        onClick={() => !uploading && inputRef.current?.click()}
+        disabled={uploading}
+        className="adm-dropzone"
+      >
         {uploading ? (
           <div>
-            <Loader size={28} color="#b87333" style={{ animation: 'spin 1s linear infinite', marginBottom: '8px' }} />
-            <p style={{ color: '#b87333', fontSize: '13px', margin: 0 }}>Uploading… {progress}%</p>
-            <div style={{ marginTop: '8px', background: '#222', borderRadius: '4px', height: '4px', overflow: 'hidden' }}>
-              <div style={{ width: `${progress}%`, height: '100%', background: '#b87333', transition: 'width 0.3s ease' }} />
+            <Loader2 size={26} color="#d4946f" className="adm-spin" aria-hidden="true" />
+            <p style={{ color: '#e5e5e5', fontSize: '13px', margin: '8px 0 0' }}>Uploading… {progress}%</p>
+            <div style={{ marginTop: '8px', background: '#333', borderRadius: '4px', height: '4px', overflow: 'hidden' }}>
+              <div style={{ width: `${progress}%`, height: '100%', background: '#c58361', transition: 'width 0.3s ease' }} />
             </div>
           </div>
         ) : (
           <div>
-            <Video size={28} color="#555" style={{ marginBottom: '8px' }} />
-            <p style={{ color: '#888', fontSize: '13px', margin: '0 0 4px' }}>{label}</p>
-            <p style={{ color: '#555', fontSize: '11px', margin: 0 }}>MP4, WebM, MOV · Max 100MB</p>
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: '6px',
-              background: '#b87333', color: 'white', padding: '7px 16px',
-              marginTop: '12px', fontSize: '11px', fontWeight: 700,
-              letterSpacing: '0.08em', textTransform: 'uppercase', borderRadius: '2px',
-            }}>
-              <Upload size={13} /> Choose Video
-            </div>
+            <Video size={26} color="#b5b0a8" aria-hidden="true" />
+            <p style={{ color: '#f3f1ed', fontSize: '13px', margin: '8px 0 4px', fontWeight: 600 }}>{label}</p>
+            <p style={{ color: '#b5b0a8', fontSize: '12px', margin: '0 0 12px' }}>MP4, WebM, MOV · Recommended under 20 MB</p>
+            <span className="adm-btn adm-btn--copper" style={{ pointerEvents: 'none' }}>
+              <Upload size={14} aria-hidden="true" /> Choose Video
+            </span>
           </div>
         )}
-      </div>
-
-      {/* Tip */}
-      <p style={{ fontSize: '11px', color: '#666', marginTop: '8px' }}>
-        💡 Tip: Keep hero videos under 20MB for fast loading. Use short loops (5–15 sec) without audio.
-      </p>
+      </button>
 
       {error && (
-        <p style={{ color: '#e05c5c', fontSize: '12px', marginTop: '8px', background: '#1a0a0a', padding: '8px 12px', borderRadius: '4px' }}>
-          ⚠️ {error}
-        </p>
+        <div className="adm-alert adm-alert--error" role="alert" style={{ marginTop: '8px', fontSize: '0.8rem' }}>
+          {error}
+        </div>
       )}
     </div>
   );

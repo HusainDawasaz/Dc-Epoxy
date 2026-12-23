@@ -13,7 +13,7 @@ export default function TermsPage() {
     <Layout darkHeader={true}>
       <div className="legal-page">
         <section className="legal-hero">
-          <div className="container">
+          <div className="container legal-container">
             <h1>Terms &amp; Conditions</h1>
             <p style={{ color: 'var(--muted)', marginTop: '0.75rem' }}>
               Last updated: December 19, 2026
@@ -21,9 +21,13 @@ export default function TermsPage() {
           </div>
         </section>
 
-        <section className="legal-copy container">
+        <section className="legal-copy container legal-container">
           <p>
-            Please read these terms and conditions carefully before using <strong>www.dc-epoxy.com</strong> or engaging <strong>DC-EPOXY Flooring Solutions</strong> (&ldquo;DC-EPOXY&rdquo;) for resin or epoxy flooring services in the United Arab Emirates.
+            Please read these terms and conditions carefully before using{' '}
+            <a href="https://www.dc-epoxy.com" style={{ color: 'var(--copper-dark)', textDecoration: 'underline' }}>
+              www.dc-epoxy.com
+            </a>{' '}
+            or engaging <strong>DC-EPOXY Flooring Solutions</strong> (&ldquo;DC-EPOXY&rdquo;) for resin or epoxy flooring services in the United Arab Emirates.
           </p>
 
           <h2>1. Quotations &amp; Scope of Services</h2>
@@ -63,7 +67,7 @@ export default function TermsPage() {
               info@dc-epoxy.com
             </a>{' '}
             or{' '}
-            <a href="tel:+971553044852" style={{ color: 'var(--copper-dark)', textDecoration: 'underline' }}>
+            <a href="tel:+971553044852" style={{ color: 'var(--copper-dark)', textDecoration: 'underline', whiteSpace: 'nowrap' }}>
               +971 55 304 4852
             </a>
             .

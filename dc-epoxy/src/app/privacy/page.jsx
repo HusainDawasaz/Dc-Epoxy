@@ -13,7 +13,7 @@ export default function PrivacyPage() {
     <Layout darkHeader={true}>
       <div className="legal-page">
         <section className="legal-hero">
-          <div className="container">
+          <div className="container legal-container">
             <h1>Privacy Policy</h1>
             <p style={{ color: 'var(--muted)', marginTop: '0.75rem' }}>
               Last updated: December 19, 2026
@@ -21,7 +21,7 @@ export default function PrivacyPage() {
           </div>
         </section>
 
-        <section className="legal-copy container">
+        <section className="legal-copy container legal-container">
           <p>
             <strong>DC-EPOXY Flooring Solutions</strong> (&ldquo;DC-EPOXY&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;) respects your privacy and processes personal data in accordance with the United Arab Emirates Personal Data Protection Law (<strong>Federal Decree-Law No. 45 of 2021</strong>, &ldquo;PDPL&rdquo;) and applicable international privacy principles.
           </p>
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
               info@dc-epoxy.com
             </a>{' '}
             or call/WhatsApp{' '}
-            <a href="tel:+971553044852" style={{ color: 'var(--copper-dark)', textDecoration: 'underline' }}>
+            <a href="tel:+971553044852" style={{ color: 'var(--copper-dark)', textDecoration: 'underline', whiteSpace: 'nowrap' }}>
               +971 55 304 4852
             </a>
             , Dubai, United Arab Emirates.

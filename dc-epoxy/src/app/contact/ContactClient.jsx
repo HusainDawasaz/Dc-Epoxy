@@ -246,6 +246,7 @@ export default function ContactClient({ settings = {} }) {
                       type="text"
                       name="name"
                       autoComplete="name"
+                      placeholder="e.g. Tariq Al-Mansoori"
                       value={formData.name}
                       onChange={handleChange}
                       required
@@ -258,6 +259,7 @@ export default function ContactClient({ settings = {} }) {
                       type="email"
                       name="email"
                       autoComplete="email"
+                      placeholder="you@company.ae"
                       value={formData.email}
                       onChange={handleChange}
                       required
@@ -344,10 +346,7 @@ export default function ContactClient({ settings = {} }) {
                   />
                   <label htmlFor="contact-consent">
                     I agree to DC-EPOXY storing my enquiry details and sharing hashed contact signals solely to respond and measure advertising performance, in line with our{' '}
-                    <Link href="/privacy" style={{ color: 'var(--copper-dark)', textDecoration: 'underline' }}>
-                      Privacy Policy
-                    </Link>
-                    .
+                    <Link href="/privacy" style={{ color: 'var(--copper-dark)', textDecoration: 'underline' }}>Privacy Policy</Link>.
                   </label>
                 </div>
 

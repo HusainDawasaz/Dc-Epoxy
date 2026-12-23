@@ -13,8 +13,8 @@ export default function BeforeAfterSlider({
   const [position, setPosition] = useState(50);
   const inputId = useId();
 
-  const safeBefore = beforeImage || '/images/before-after/garage-before.jpg';
-  const safeAfter = afterImage || '/images/before-after/garage-after.jpg';
+  const safeBefore = beforeImage || '/images/before-after/garage-before.jpg?v=2';
+  const safeAfter = afterImage || '/images/before-after/garage-after.jpg?v=2';
 
   return (
     <div

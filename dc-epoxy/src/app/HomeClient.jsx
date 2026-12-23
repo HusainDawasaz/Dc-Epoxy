@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Play } from 'lucide-react';
+import { ArrowRight, Play, Star } from 'lucide-react';
 import Layout from '../components/Layout.jsx';
 import BeforeAfterSlider from '../components/BeforeAfterSlider.jsx';
 import { sanitizeMediaUrl } from '../lib/sanitize.js';
@@ -15,6 +15,17 @@ const SERVICE_QUERY_MAP = {
   'Industrial Flooring': 'Industrial',
   'Healthcare Flooring': 'Healthcare',
 };
+
+const SHORT_TAG_MAP = {
+  'garage epoxy': 'Residential',
+  'metallic epoxy': 'Luxury',
+  'flake flooring': 'Slip-Resistant',
+  'commercial coating': 'Commercial',
+  'industrial flooring': 'Heavy Duty',
+  'healthcare flooring': 'Hygienic',
+};
+
+const DEFAULT_PHASES = ['ASSESS', 'PREPARE', 'APPLY', 'DELIVER'];
 
 const UAE_AREAS = [
   'Dubai',
@@ -36,6 +47,10 @@ const TICKER_ITEMS = [
   'Healthcare Resin',
   'Free Site Survey · UAE',
 ];
+
+function formatNonBreakingBrand(text) {
+  return String(text || '').replace(/DC-EPOXY/g, 'DC\u2011EPOXY');
+}
 
 export default function HomeClient({ content }) {
   const settings = content?.settings || {};
@@ -94,7 +109,7 @@ export default function HomeClient({ content }) {
         </div>
 
         <div className="cin-hero__content">
-          <div className="cin-hero__eyebrow">DC-EPOXY · Precision Flooring Systems</div>
+          <div className="cin-hero__eyebrow">DC-EPOXY · Dubai &amp; UAE</div>
           <h1 className="cin-hero__title">
             <span className="cin-hero__line"><span>Transform</span></span>
             <span className="cin-hero__line"><span>Your <em>Floor.</em></span></span>
@@ -152,68 +167,74 @@ export default function HomeClient({ content }) {
 
       {/* SERVICES */}
       <section className="cin-section cin-section--dark">
-        <div className="cin-section__header">
-          <div>
-            <span className="cin-section-num">01 / SERVICES</span>
-            <h2 className="cin-big-heading">What We <em>Do</em></h2>
+        <div className="cin-container">
+          <div className="cin-section__header">
+            <div>
+              <span className="cin-section-num">01 / SERVICES</span>
+              <h2 className="cin-big-heading">What We <em>Do</em></h2>
+            </div>
+            <Link href="/services" className="cin-btn cin-btn--copper cin-btn--sm">
+              All Services <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
-          <Link href="/services" className="cin-btn cin-btn--copper cin-btn--sm">
-            All Services <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        </div>
 
-        <div className="cin-service-rows">
-          {services.map((service, index) => {
-            const q = SERVICE_QUERY_MAP[service.title] || service.title;
-            return (
-              <Link
-                href={`/contact?service=${encodeURIComponent(q)}`}
-                key={service.id || index}
-                className="cin-service-row"
-              >
-                <span className="cin-sr-num">{String(index + 1).padStart(2, '0')}</span>
-                <span className="cin-sr-title">{service.title}</span>
-                <span className="cin-sr-tag">
-                  {service.tag || service.description?.split(',')[0]}
-                </span>
-                <span className="cin-sr-arrow" aria-hidden="true">→</span>
-              </Link>
-            );
-          })}
+          <div className="cin-service-rows">
+            {services.map((service, index) => {
+              const q = SERVICE_QUERY_MAP[service.title] || service.title;
+              const shortTag =
+                service.tag && service.tag.length <= 20
+                  ? service.tag
+                  : SHORT_TAG_MAP[String(service.title || '').trim().toLowerCase()] || 'Custom';
+              return (
+                <Link
+                  href={`/contact?service=${encodeURIComponent(q)}`}
+                  key={service.id || index}
+                  className="cin-service-row"
+                >
+                  <span className="cin-sr-num">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="cin-sr-title">{service.title}</span>
+                  <span className="cin-sr-tag">{shortTag}</span>
+                  <span className="cin-sr-arrow" aria-hidden="true">→</span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </section>
 
       {/* PROJECTS MOSAIC */}
       <section className="cin-section cin-section--paper">
-        <span className="cin-section-num cin-section-num--dark">02 / RECENT WORK</span>
-        <h2 className="cin-big-heading cin-big-heading--dark">Projects That <em>Speak</em></h2>
-        <div className="cin-projects-grid">
-          {projects.map((project, i) => (
-            <Link
-              href="/projects"
-              key={project.id || i}
-              className={`cin-project-tile ${i === 0 ? 'cin-project-tile--tall' : ''}`}
-            >
-              <img
-                src={project.image_url}
-                alt={`${project.title} in ${project.location || 'UAE'}`}
-                loading="lazy"
-                width={1152}
-                height={864}
-                className="cin-project-img"
-              />
-              <div className="cin-project-overlay">
-                <span className="cin-project-label">{project.service_type || 'DC-EPOXY'}</span>
-                <h3>{project.title}</h3>
-                <span>{project.location}</span>
-              </div>
+        <div className="cin-container">
+          <span className="cin-section-num cin-section-num--dark">02 / RECENT WORK</span>
+          <h2 className="cin-big-heading cin-big-heading--dark">Projects That <em>Speak</em></h2>
+          <div className="cin-projects-grid">
+            {projects.map((project, i) => (
+              <Link
+                href="/projects"
+                key={project.id || i}
+                className={`cin-project-tile ${i === 0 ? 'cin-project-tile--tall' : ''}`}
+              >
+                <img
+                  src={project.image_url}
+                  alt={`${project.title} in ${project.location || 'UAE'}`}
+                  loading="lazy"
+                  width={1152}
+                  height={864}
+                  className="cin-project-img"
+                />
+                <div className="cin-project-overlay">
+                  <span className="cin-project-label">{project.service_type || 'DC-EPOXY'}</span>
+                  <h3>{project.title}</h3>
+                  <span>{project.location}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div className="cin-center-action">
+            <Link href="/projects" className="cin-btn cin-btn--outline-dark">
+              View All Projects <ArrowRight size={15} aria-hidden="true" />
             </Link>
-          ))}
-        </div>
-        <div className="cin-center-action">
-          <Link href="/projects" className="cin-btn cin-btn--outline-dark">
-            View All Projects <ArrowRight size={15} aria-hidden="true" />
-          </Link>
+          </div>
         </div>
       </section>
 
@@ -224,7 +245,7 @@ export default function HomeClient({ content }) {
             <div className="cin-section__header">
               <div>
                 <span className="cin-section-num">03 / TRANSFORMATIONS</span>
-                <h2 className="cin-big-heading">See the <em>Finish</em></h2>
+                <h2 className="cin-big-heading">Before &amp; <em>After</em></h2>
               </div>
               <Link href="/before-after" className="cin-btn cin-btn--video cin-btn--sm">
                 Full Gallery <ArrowRight size={14} aria-hidden="true" />
@@ -236,12 +257,15 @@ export default function HomeClient({ content }) {
                   <BeforeAfterSlider
                     beforeImage={item.before_image_url}
                     afterImage={item.after_image_url}
-                    beforeLabel={item.before_label || 'Before'}
-                    afterLabel={item.after_label || 'After'}
+                    beforeLabel="Before"
+                    afterLabel="After"
                     altTitle={item.title || 'Epoxy flooring transformation'}
-                    height="320px"
+                    height="300px"
                   />
-                  {item.title && <h3 className="cin-ba-card__title">{item.title}</h3>}
+                  <div className="cin-ba-card__meta">
+                    <h3>{item.title}</h3>
+                    <span>{item.service || item.after_detail || 'Epoxy Finish'}</span>
+                  </div>
                 </div>
               ))}
             </div>
@@ -252,15 +276,24 @@ export default function HomeClient({ content }) {
       {/* TESTIMONIAL */}
       {showTestimonials && (
         <section className="cin-quote-section">
-          <div className="cin-quote-mark" aria-hidden="true">&ldquo;</div>
-          <blockquote className="cin-big-quote">
-            {testimonials[0]?.quote}
-          </blockquote>
-          <div className="cin-quote-meta">
-            <div className="cin-quote-line" aria-hidden="true" />
-            <div>
+          <div className="cin-container cin-quote-grid">
+            <div className="cin-quote-body">
+              <div className="cin-quote-mark" aria-hidden="true">&ldquo;</div>
+              <blockquote className="cin-big-quote">
+                {formatNonBreakingBrand(testimonials[0]?.quote)}
+              </blockquote>
+            </div>
+            <div className="cin-quote-aside">
+              <div className="cin-quote-stars" aria-label="5 out of 5 stars">
+                {[0, 1, 2, 3, 4].map((s) => (
+                  <Star key={s} size={15} fill="currentColor" aria-hidden="true" />
+                ))}
+              </div>
               <div className="cin-quote-name">{testimonials[0]?.author_name}</div>
               <div className="cin-quote-loc">{testimonials[0]?.author_location}</div>
+              <Link href="/contact" className="cin-quote-link">
+                Request your free survey <ArrowRight size={14} aria-hidden="true" />
+              </Link>
             </div>
           </div>
         </section>
@@ -269,33 +302,43 @@ export default function HomeClient({ content }) {
       {/* PROCESS */}
       {showProcess && (
         <section className="cin-section cin-section--dark">
-          <span className="cin-section-num">04 / PROCESS</span>
-          <h2 className="cin-big-heading">From Enquiry<br />to <em>Perfect Floor</em></h2>
-          <div className="cin-process-grid">
-            {processSteps.map((step, i) => (
-              <div key={step.id || i} className="cin-process-cell">
-                <div className="cin-pc-num">
-                  {String(step.step_number || i + 1).padStart(2, '0')} ── {step.phase || `STEP ${i + 1}`}
-                </div>
-                <h3 className="cin-pc-title">{step.title}</h3>
-                <p className="cin-pc-desc">{step.description}</p>
-              </div>
-            ))}
+          <div className="cin-container">
+            <span className="cin-section-num">04 / PROCESS</span>
+            <h2 className="cin-big-heading">From Enquiry<br />to <em>Perfect Floor</em></h2>
+            <div className="cin-process-grid">
+              {processSteps.map((step, i) => {
+                const rawPhase = String(step.phase || '').trim();
+                const phase = !rawPhase || /^step\s*\d+$/i.test(rawPhase)
+                  ? DEFAULT_PHASES[i] || 'STAGE'
+                  : rawPhase.toUpperCase();
+                return (
+                  <div key={step.id || i} className="cin-process-cell">
+                    <div className="cin-pc-num">
+                      {String(step.step_number || i + 1).padStart(2, '0')} ── {phase}
+                    </div>
+                    <h3 className="cin-pc-title">{step.title}</h3>
+                    <p className="cin-pc-desc">{step.description}</p>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
       )}
 
       {/* SERVICE AREAS */}
       <section className="cin-section cin-section--paper">
-        <span className="cin-section-num cin-section-num--dark">05 / WHERE WE WORK</span>
-        <h2 className="cin-big-heading cin-big-heading--dark">We Cover <em>All UAE</em></h2>
-        <div className="cin-areas">
-          {UAE_AREAS.map((city, i) => (
-            <div key={city} className="cin-area-item">
-              <span className="cin-area-num">{String(i + 1).padStart(2, '0')}</span>
-              <span className="cin-area-name">{city}</span>
-            </div>
-          ))}
+        <div className="cin-container">
+          <span className="cin-section-num cin-section-num--dark">05 / WHERE WE WORK</span>
+          <h2 className="cin-big-heading cin-big-heading--dark">We Cover <em>All UAE</em></h2>
+          <div className="cin-areas">
+            {UAE_AREAS.map((city, i) => (
+              <div key={city} className="cin-area-item">
+                <span className="cin-area-num">{String(i + 1).padStart(2, '0')}</span>
+                <span className="cin-area-name">{city}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

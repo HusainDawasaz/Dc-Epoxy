@@ -41,11 +41,11 @@ export default function ServicesClient({ services = [], settings = {} }) {
                   <div className="directory-number">
                     {String(index + 1).padStart(2, '0')}
                   </div>
-                  <div className="directory-img-wrap">
+                  <div className="directory-img-wrap img-shimmer">
                     <img
                       src={service.image_url}
                       alt={`${service.title} installation by DC-EPOXY UAE`}
-                      loading="lazy"
+                      loading={index < 2 ? 'eager' : 'lazy'}
                       width={1152}
                       height={864}
                     />
@@ -53,9 +53,11 @@ export default function ServicesClient({ services = [], settings = {} }) {
                   <div className="directory-body">
                     <h2>{service.title}</h2>
                     <p>{service.description}</p>
-                    <span className="directory-cta">Request quote</span>
+                    <span className="directory-cta">
+                      Request quote <ArrowRight size={13} aria-hidden="true" />
+                    </span>
                   </div>
-                  <ArrowRight size={28} className="directory-arrow" aria-hidden="true" />
+                  <ArrowRight size={26} className="directory-arrow" aria-hidden="true" />
                 </Link>
               );
             })}

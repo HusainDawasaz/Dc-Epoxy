@@ -21,7 +21,7 @@ export const DEFAULT_SERVICES = [
     title: 'Flake Flooring',
     description: 'Textured, slip-resistant micro-flake resin floors engineered for high-traffic utility rooms, patios, and studios.',
     image_url: '/images/services/flake.jpg',
-    tag: 'High Traffic',
+    tag: 'Slip-Resistant',
   },
   {
     id: 'svc-4',
@@ -53,7 +53,7 @@ export const DEFAULT_PROJECTS = [
     location: 'Dubai',
     service_type: 'Garage Epoxy',
     image_url: '/images/projects/project1.jpg',
-    description: 'Complete concrete grind and graphite metallic epoxy overhaul with warm LED-reactive bronze tones.',
+    description: 'Complete concrete grind and durable graphite garage epoxy overhaul with warm LED-reactive bronze accents.',
     featured: true,
   },
   {
@@ -98,7 +98,7 @@ export const DEFAULT_PROJECTS = [
     location: 'Sharjah',
     service_type: 'Healthcare Flooring',
     image_url: '/images/projects/project6.jpg',
-    description: 'Anti-microbial seamless coved resin floor compliant with cleanroom and food-grade sanitation standards.',
+    description: 'Anti-microbial seamless coved resin floor with stainless floor drains for cleanroom and food-grade sanitation.',
     featured: false,
   },
 ];
@@ -131,6 +131,7 @@ export const DEFAULT_PROCESS_STEPS = [
     phase: 'ASSESS',
     title: 'Site Survey & Consultation',
     description: 'We visit your site across the UAE, measure floor area, test moisture levels, and recommend the right resin system.',
+    specs: ['Area mapping', 'Slab condition check', 'Moisture reading'],
   },
   {
     id: 'proc-2',
@@ -138,6 +139,7 @@ export const DEFAULT_PROCESS_STEPS = [
     phase: 'PREPARE',
     title: 'Diamond Grinding & Repair',
     description: 'Industrial diamond grinding, vacuum dust extraction, crack chasing, and priming create a rock-solid bond.',
+    specs: ['CSP 2–3 profile', 'HEPA dust extraction', 'Crack & joint repair'],
   },
   {
     id: 'proc-3',
@@ -145,6 +147,7 @@ export const DEFAULT_PROCESS_STEPS = [
     phase: 'APPLY',
     title: 'Precision Epoxy Application',
     description: 'Certified applicators install each base, design, and UV-stable topcoat to exact thickness and mix ratios.',
+    specs: ['Epoxy primer', 'Pigmented build coat', 'UV-stable topcoat'],
   },
   {
     id: 'proc-4',
@@ -152,6 +155,7 @@ export const DEFAULT_PROCESS_STEPS = [
     phase: 'DELIVER',
     title: 'Curing & Quality Handover',
     description: 'Full curing control, gloss and thickness verification, and care instructions before final handover.',
+    specs: ['~24h foot traffic', '5–7 day full cure', 'Care guide handover'],
   },
 ];
 
@@ -163,8 +167,10 @@ export const DEFAULT_BEFORE_AFTER = [
     service: 'Metallic Epoxy',
     before_image_url: '/images/before-after/garage-before.jpg',
     after_image_url: '/images/before-after/garage-after.jpg',
-    before_label: 'Before · Uncoated Preview',
-    after_label: 'After · Metallic Epoxy',
+    before_label: 'Before',
+    after_label: 'After',
+    before_detail: 'Raw dusty concrete slab',
+    after_detail: 'Obsidian copper metallic epoxy',
   },
   {
     id: 'ba-2',
@@ -173,8 +179,10 @@ export const DEFAULT_BEFORE_AFTER = [
     service: 'Commercial Coating',
     before_image_url: '/images/before-after/showroom-before.jpg',
     after_image_url: '/images/before-after/showroom-after.jpg',
-    before_label: 'Before · Uncoated Preview',
-    after_label: 'After · Gloss Epoxy',
+    before_label: 'Before',
+    after_label: 'After',
+    before_detail: 'Worn unfinished concrete screed',
+    after_detail: 'High-gloss charcoal showroom epoxy',
   },
   {
     id: 'ba-3',
@@ -183,8 +191,10 @@ export const DEFAULT_BEFORE_AFTER = [
     service: 'Industrial Flooring',
     before_image_url: '/images/before-after/warehouse-before.jpg',
     after_image_url: '/images/before-after/warehouse-after.jpg',
-    before_label: 'Before · Uncoated Preview',
-    after_label: 'After · Industrial Coat',
+    before_label: 'Before',
+    after_label: 'After',
+    before_detail: 'Pitted, oil-stained bare concrete',
+    after_detail: 'Heavy-duty epoxy + safety striping',
   },
 ];
 
@@ -205,6 +215,22 @@ export const DEFAULT_SETTINGS = {
   show_testimonials: true,
   show_process: true,
 };
+
+function cleanBrandText(str) {
+  if (!str) return str;
+  return String(str).replace(/Dubai\s+Coatings[-–\s]+EPOXY/gi, 'DC-EPOXY');
+}
+
+const SHORT_SERVICE_TAGS = {
+  'garage epoxy': 'Residential',
+  'metallic epoxy': 'Luxury',
+  'flake flooring': 'Slip-Resistant',
+  'commercial coating': 'Commercial',
+  'industrial flooring': 'Heavy Duty',
+  'healthcare flooring': 'Hygienic',
+};
+
+const DEFAULT_PHASES = ['ASSESS', 'PREPARE', 'APPLY', 'DELIVER'];
 
 /**
  * Fetch public site content on the server so pages render complete SSR HTML
@@ -237,14 +263,19 @@ export async function getSiteContent() {
     const settings = {
       ...DEFAULT_SETTINGS,
       ...rawSettings,
+      hero_description: cleanBrandText(rawSettings.hero_description || DEFAULT_SETTINGS.hero_description),
       hero_image_url: sanitizeMediaUrl(rawSettings.hero_image_url, '/images/dc-epoxy-hero.jpg'),
       hero_video_url: sanitizeMediaUrl(rawSettings.hero_video_url, ''),
     };
 
-    const services = (servicesRes?.data?.length ? servicesRes.data : DEFAULT_SERVICES).map((s, i) => ({
-      ...s,
-      image_url: sanitizeMediaUrl(s.image_url, DEFAULT_SERVICES[i % DEFAULT_SERVICES.length].image_url),
-    }));
+    const services = (servicesRes?.data?.length ? servicesRes.data : DEFAULT_SERVICES).map((s, i) => {
+      const key = String(s.title || '').trim().toLowerCase();
+      return {
+        ...s,
+        tag: s.tag && s.tag.length <= 22 ? s.tag : SHORT_SERVICE_TAGS[key] || DEFAULT_SERVICES[i % DEFAULT_SERVICES.length].tag,
+        image_url: sanitizeMediaUrl(s.image_url, DEFAULT_SERVICES[i % DEFAULT_SERVICES.length].image_url),
+      };
+    });
 
     const projects = (projectsRes?.data?.length ? projectsRes.data : DEFAULT_PROJECTS).map((p, i) => ({
       ...p,
@@ -252,7 +283,11 @@ export async function getSiteContent() {
     }));
 
     const testimonials = testimonialsRes?.data?.length ? testimonialsRes.data : DEFAULT_TESTIMONIALS;
-    const processSteps = processRes?.data?.length ? processRes.data : DEFAULT_PROCESS_STEPS;
+    const processSteps = (processRes?.data?.length ? processRes.data : DEFAULT_PROCESS_STEPS).map((step, i) => ({
+      ...step,
+      phase: step.phase || DEFAULT_PHASES[i] || `STAGE ${i + 1}`,
+      specs: Array.isArray(step.specs) ? step.specs : DEFAULT_PROCESS_STEPS[i]?.specs || [],
+    }));
 
     const beforeAfter = (baRes?.data?.length ? baRes.data : DEFAULT_BEFORE_AFTER).map((item, i) => {
       const fb = DEFAULT_BEFORE_AFTER[i % DEFAULT_BEFORE_AFTER.length];
@@ -260,8 +295,10 @@ export async function getSiteContent() {
         ...item,
         before_image_url: sanitizeMediaUrl(item.before_image_url, fb.before_image_url),
         after_image_url: sanitizeMediaUrl(item.after_image_url, fb.after_image_url),
-        before_label: item.before_label || fb.before_label || 'Before',
-        after_label: item.after_label || fb.after_label || 'After',
+        before_label: 'Before',
+        after_label: 'After',
+        before_detail: item.before_detail || fb.before_detail || 'Raw concrete substrate',
+        after_detail: item.after_detail || fb.after_detail || 'Finished epoxy coating',
       };
     });
 

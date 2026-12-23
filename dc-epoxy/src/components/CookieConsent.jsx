@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { getCookieConsent, setCookieConsent } from '../lib/metaTracking.js';
 
 export function openCookiePreferences() {
@@ -11,6 +12,7 @@ export function openCookiePreferences() {
 }
 
 export default function CookieConsent() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -22,6 +24,19 @@ export default function CookieConsent() {
     window.addEventListener('dc-open-cookie-banner', reopen);
     return () => window.removeEventListener('dc-open-cookie-banner', reopen);
   }, []);
+
+  // Lift WhatsApp FAB cleanly while cookie strip is open so nothing collides
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (visible) {
+      document.documentElement.setAttribute('data-cookie-open', 'true');
+    } else {
+      document.documentElement.removeAttribute('data-cookie-open');
+    }
+    return () => {
+      document.documentElement.removeAttribute('data-cookie-open');
+    };
+  }, [visible]);
 
   if (!visible) return null;
 
@@ -37,19 +52,24 @@ export default function CookieConsent() {
       aria-live="polite"
       aria-label="Cookie and privacy preferences"
     >
-      <div className="cookie-banner__text">
-        <p>
-          <strong>Cookies:</strong> Essential storage + optional Meta analytics to measure enquiries.{' '}
-          <Link href="/privacy">Privacy Policy</Link>
+      <div className="cookie-banner__inner">
+        <p className="cookie-banner__text">
+          <strong>Cookies:</strong> Essential storage + optional Meta analytics to measure enquiries.
+          {pathname !== '/privacy' && (
+            <>
+              {' '}
+              <Link href="/privacy">Privacy Policy</Link>
+            </>
+          )}
         </p>
-      </div>
-      <div className="cookie-banner__actions">
-        <button type="button" className="cookie-btn cookie-btn--ghost" onClick={() => choose('essential')}>
-          Essential
-        </button>
-        <button type="button" className="cookie-btn cookie-btn--accept" onClick={() => choose('accepted')}>
-          Accept
-        </button>
+        <div className="cookie-banner__actions">
+          <button type="button" className="cookie-btn cookie-btn--ghost" onClick={() => choose('essential')}>
+            Essential
+          </button>
+          <button type="button" className="cookie-btn cookie-btn--accept" onClick={() => choose('accepted')}>
+            Accept
+          </button>
+        </div>
       </div>
     </div>
   );

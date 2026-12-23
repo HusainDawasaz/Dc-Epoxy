@@ -27,18 +27,22 @@ export default function BeforeAfterSlider({
         alt={`${altTitle} — ${afterLabel}`}
         draggable={false}
         className="ba-slider__img"
+        width={1344}
+        height={756}
       />
 
-      {/* Before image (clipped smoothly with clipPath — no ResizeObserver or undefinedpx needed!) */}
+      {/* Before image (clipped cleanly — exact 1:1 room alignment) */}
       <img
         src={safeBefore}
         alt={`${altTitle} — ${beforeLabel}`}
         draggable={false}
         className="ba-slider__img"
         style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
+        width={1344}
+        height={756}
       />
 
-      {/* Vertical Divider & Visual Handle */}
+      {/* Divider & Handle */}
       <div
         className="ba-slider__divider"
         style={{ left: `${position}%` }}
@@ -52,17 +56,17 @@ export default function BeforeAfterSlider({
         </div>
       </div>
 
-      {/* Labels — fade smoothly as handle approaches edges so they never collide */}
+      {/* Short crisp corner badges — never collide on mobile or 3-up cards */}
       <span
         className="ba-slider__tag ba-slider__tag--before"
-        style={{ opacity: position < 18 ? 0 : 1 }}
+        style={{ opacity: position < 20 ? 0 : 1 }}
         aria-hidden="true"
       >
         {beforeLabel}
       </span>
       <span
         className="ba-slider__tag ba-slider__tag--after"
-        style={{ opacity: position > 82 ? 0 : 1 }}
+        style={{ opacity: position > 80 ? 0 : 1 }}
         aria-hidden="true"
       >
         {afterLabel}
@@ -81,7 +85,7 @@ export default function BeforeAfterSlider({
         value={position}
         onChange={(e) => setPosition(Number(e.target.value))}
         className="ba-slider__range"
-        aria-label={`Before and after comparison slider for ${altTitle}`}
+        aria-label={`Before and after comparison for ${altTitle}`}
         aria-valuetext={`${position}% showing ${beforeLabel}, ${100 - position}% showing ${afterLabel}`}
       />
     </div>

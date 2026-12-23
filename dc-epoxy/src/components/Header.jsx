@@ -30,7 +30,7 @@ export default function Header({ darkHeader = false }) {
     ['/contact', 'Contact'],
   ];
 
-  // Use dark ink when scrolled OR when placed on a light-cream header (e.g. /privacy, /terms, 404)
+  const isContactPage = pathname === '/contact';
   const useDarkText = scrolled || darkHeader;
   const headerClass = [
     'site-hdr',
@@ -64,9 +64,15 @@ export default function Header({ darkHeader = false }) {
               {label}
             </Link>
           ))}
-          <Link href="/contact" className="button button--copper site-hdr__cta">
-            Book a Quote <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
-          </Link>
+          {isContactPage ? (
+            <a href="tel:+971553044852" className="button button--copper site-hdr__cta" style={{ whiteSpace: 'nowrap' }}>
+              <Phone size={14} aria-hidden="true" /> +971 55 304 4852
+            </a>
+          ) : (
+            <Link href="/contact" className="button button--copper site-hdr__cta">
+              Book a Quote <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+            </Link>
+          )}
         </nav>
 
         <button
@@ -100,14 +106,16 @@ export default function Header({ darkHeader = false }) {
           >
             <Phone size={16} aria-hidden="true" /> +971 55 304 4852
           </a>
-          <Link
-            href="/contact"
-            className="button button--copper"
-            onClick={() => setMenuOpen(false)}
-            style={{ marginTop: '0.5rem', width: 'fit-content' }}
-          >
-            Book a Quote <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
-          </Link>
+          {!isContactPage && (
+            <Link
+              href="/contact"
+              className="button button--copper"
+              onClick={() => setMenuOpen(false)}
+              style={{ marginTop: '0.5rem', width: 'fit-content' }}
+            >
+              Book a Quote <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+            </Link>
+          )}
         </nav>
       )}
     </header>
